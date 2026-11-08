@@ -3,7 +3,6 @@
 **Étudiant :** Amen Allah Hadded  
 **Classe :** II2F  
 **Matière :** Intelligence artificielle et apprentissage automatique  
-**Établissement :** ENSI
 
 ## Présentation
 
