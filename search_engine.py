@@ -512,48 +512,41 @@ def rbfs(g):
     """
     s = _Stats()
 
-    def search(node, path, gcost, bound):
+    def search(node, path, gcost, f_node, bound):
+        """Retourne (trouvé, valeur f remontée) : f sert à reprendre la branche plus tard."""
         s.expanded += 1
         if node == g.goal:
-            yield _step(node, f"{node} : f={num(gcost + g.h_of(node))} ≤ borne → OBJECTIF ATTEINT",
+            yield _step(node, f"{node} : f={num(f_node)} ≤ borne → OBJECTIF ATTEINT",
                         [], list(path))
             yield _found(g, path, s, "   (optimal si h admissible)")
-            return True
+            return True, f_node
 
-        children = []
-        for v, c in g.neighbors(node):
-            if v in path:
-                continue
-            ng = gcost + c
-            children.append((ng + g.h_of(v), v, path + (v,), ng))
+        # Un successeur hérite de la valeur f remontée de son parent si elle est plus grande.
+        children = [[max(gcost + c + g.h_of(v), f_node), v, path + (v,), gcost + c]
+                    for v, c in g.neighbors(node) if v not in path]
         if not children:
             yield _step(node, f"{node} : aucun successeur, coupure de branche", [], list(path))
-            return False
+            return False, math.inf
 
-        children.sort(key=lambda item: (item[0], item[1]))
-        best_f, best_v, best_path, best_g = children[0]
-        if best_f > bound:
-            yield _step(node, f"{node} : meilleure branche f={num(best_f)} > borne {num(bound)} → coupure",
-                        [(n, f"{n}(f={num(f)})") for f, n, _, _ in children], list(path))
-            return False
-
-        alt = children[1][0] if len(children) > 1 else math.inf
         s.track(len(children))
-        yield _step(node, f"Expansion de {node} ; meilleur = {best_v} (f={num(best_f)})",
-                    [(n, f"{n}(f={num(f)})") for f, n, _, _ in children], list(path))
-        result = yield from search(best_v, best_path, best_g, min(bound, alt))
-        if result:
-            return True
-        if len(children) > 1:
-            for _, v, subpath, ng in children[1:]:
-                result = yield from search(v, subpath, ng, bound)
-                if result:
-                    return True
-        return False
+        while True:
+            children.sort(key=lambda item: (item[0], item[1]))
+            best = children[0]
+            frontier = [(n, f"{n}(f={num(f)})") for f, n, _, _ in children]
+            if best[0] == math.inf or best[0] > bound:
+                yield _step(node, f"{node} : meilleure branche f={num(best[0])} > borne {num(bound)} → coupure",
+                            frontier, list(path))
+                return False, best[0]
+            alt = children[1][0] if len(children) > 1 else math.inf
+            yield _step(node, f"Expansion de {node} ; meilleur = {best[1]} (f={num(best[0])})",
+                        frontier, list(path))
+            found, best[0] = yield from search(best[1], best[2], best[3], best[0], min(bound, alt))
+            if found:
+                return True, best[0]
 
     yield _ev("init", "RBFS : recherche récursive meilleure-première avec borne",
               node=None, frontier=[g.start], fnodes=[g.start], explored=[])
-    found = yield from search(g.start, (g.start,), 0.0, math.inf)
+    found, _ = yield from search(g.start, (g.start,), 0.0, g.h_of(g.start), math.inf)
     if not found:
         yield _fail(s)
 

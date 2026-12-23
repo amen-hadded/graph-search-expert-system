@@ -4,6 +4,10 @@
 **Classe :** II2F  
 **Matière :** Intelligence artificielle et apprentissage automatique  
 
+> **In English.** Two AI modules in pure Python with a Tkinter interface: an expert
+> system that diagnoses car faults (297 rules, forward and backward chaining, proof
+> tree), and nine graph search algorithms shown step by step, from BFS to A* and RBFS.
+
 ## Présentation
 
 Ce projet contient deux modules :
@@ -134,3 +138,12 @@ La base générée contient :
 
 Les fichiers `automotive_faults_aktc_obike_et_al.json` et
 `knowledge_base.json` sont des données du projet et non des fichiers Python.
+
+## Tests
+
+```powershell
+python -m unittest discover -s tests
+```
+
+Les 99 scénarios sont démontrés en chaînage avant et en chaînage arrière. UCS,
+A\*, SBA* et RBFS sont comparés au coût optimal sur 200 graphes aléatoires.
